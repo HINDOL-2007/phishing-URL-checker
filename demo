@@ -1,0 +1,23 @@
+hindol.paramanick.google.com
+.xyz
+.ram
+.thrt
+
+hindol%paramanick$google.com
+
+. -> (count >4(max)) -->  phishing 
+@#!$%& -> phishing 
+
+code -> url -> "hindol%paramanick$google.com"
+     -> length (hindol%paramanick$google.com)
+     -> lenght > 20 -> phishing
+     -> . -> (count>2) 
+     -> @!#$%^&/* -> exsit 
+     12-13 parameter 
+     
+https//hin//dol%paramanick$google.com -> phishing 
+
+https://docs.py.thon.org/3/library/urllib.parse.html  
+
+
+192.168.1.105 -> ip -> device address 

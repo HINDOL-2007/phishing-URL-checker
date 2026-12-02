@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Phishing URL Checker</title>
+  <style>
+    /* Keep popup compact and easy to read on desktop */
+    body {
+      font-family: Arial, sans-serif;
+      width: 320px;
+      margin: 12px;
+      font-size: 13px;
+      color: #1f2937;
+    }
+    h3 {
+      margin: 0 0 8px 0;
+      font-size: 15px;
+    }
+    button {
+      width: 100%;
+      padding: 8px 10px;
+      margin-top: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .box {
+      margin-top: 10px;
+      padding: 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      background: #f9fafb;
+      word-break: break-all;
+    }
+    .label-phishing {
+      color: #b91c1c;
+      font-weight: bold;
+    }
+    .label-safe {
+      color: #15803d;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h3>Phishing URL Checker</h3>
+  <div><strong>Active Tab URL:</strong></div>
+  <div id="urlBox" class="box">Reading active tab...</div>
+  <button id="checkBtn" type="button">Check URL with Local CNN</button>
+  <div id="resultBox" class="box">Click "Check URL with Local CNN" to send URL to 127.0.0.1:5000.</div>
+  <script src="popup.js"></script>
+</body>
+</html>

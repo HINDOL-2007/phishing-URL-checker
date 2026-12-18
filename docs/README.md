@@ -51,8 +51,6 @@ The project treats the result as a decision aid, not as proof: every prediction 
 | Original source file | A labelled CSV supplied by the team's data provider, with `1` = phishing and `0` = safe |
 | Size | 95,913 rows in the original file; 2 duplicates removed, leaving 95,911 unique URLs |
 | Class balance | About 48,000 safe and about 47,900 phishing URLs (nearly 50/50) |
-| Phishing URL source | ___ (names of the phishing-blocklist websites and the download date) |
-| Safe URL source | ___ (name of the list of legitimate sites) |
 | Format | Mostly scheme-less URLs (almost none start with `http://` or `https://`) |
 
 ### Label correction (important)

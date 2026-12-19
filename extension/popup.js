@@ -1,4 +1,4 @@
-const API_URL = "https://YOUR-APP-NAME.onrender.com/predict";
+const API_URL = "https://phishing-url-checker-xqpe.onrender.com/predict";
 
 // Read the currently active tab URL in the current browser window without fetching the page.
 async function getActiveTabUrl() {

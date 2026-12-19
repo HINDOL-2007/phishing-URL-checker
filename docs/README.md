@@ -1,6 +1,6 @@
 # Phishing URL Checker
 
-A Python 3 project that inspects URLs strictly as plain text—combining a five-rule heuristic checker, a TF-IDF + Logistic Regression baseline, a PyTorch character-level 1D CNN, a local Flask prediction API, and a Chrome/Brave Manifest V3 extension—without opening or visiting any URLs.
+A Python 3 project that inspects URLs strictly as plain text, combining a five-rule heuristic checker, a TF-IDF + Logistic Regression baseline, a PyTorch character-level 1D CNN, a cloud-hosted Flask prediction API on Render, and a Chrome/Brave Manifest V3 extension, without opening or visiting any URLs.
 
 ## Table of Contents
 
@@ -17,7 +17,7 @@ A Python 3 project that inspects URLs strictly as plain text—combining a five-
 
 ## Safety Policy: Never Open or Visit URLs
 
-This program **never** opens, requests, resolves, or visits any URL in `data/urls.csv` or from the active browser tab. It treats every URL strictly as a text string, and the browser extension only sends the active tab's URL string to the local Flask server (`http://127.0.0.1:5000/predict`) without fetching page content. Never open or click unknown URLs from the dataset manually unless you are inside a safe, isolated environment.
+This program **never** opens, requests, resolves, or visits any URL in `data/urls.csv` or from the active browser tab. It treats every URL strictly as a text string, and the browser extension only sends the active tab's URL string to the prediction API (`https://phishing-url-checker-xqpe.onrender.com/predict` or local `http://127.0.0.1:5000/predict`) without fetching page content. Never open or click unknown URLs from the dataset manually unless you are inside a safe, isolated environment.
 
 ## Problem Statement
 
@@ -39,7 +39,7 @@ We built the checker in three stages, so each stage can be compared with the one
 | Version 2 | TF-IDF character n-grams + Logistic Regression | Fast, strong machine-learning baseline |
 | Version 3 | PyTorch character-level 1D CNN | Neural-network model that learns URL patterns by itself |
 
-All three models are evaluated on the **same held-out test set** (`data/test.csv`), so the comparison is fair. The best model is served through a small local Flask API and used by a Chrome/Brave extension that shows, for the page currently open in the browser, whether its URL looks like phishing or safe, together with a probability.
+All three models are evaluated on the **same held-out test set** (`data/test.csv`), so the comparison is fair. The character-level CNN model is deployed on Render via Flask + Gunicorn (`https://phishing-url-checker-xqpe.onrender.com`) and used by a Chrome/Brave extension that shows, for the page currently open in the browser, whether its URL looks like phishing or safe, together with a probability.
 
 The project treats the result as a decision aid, not as proof: every prediction is a signal about the *shape* of a URL, not a guarantee about the page behind it.
 
@@ -131,15 +131,15 @@ Accuracy alone can hide which kind of mistake is happening, so precision, recall
    - Trains a TF-IDF character n-gram (2–4) + `LogisticRegression` baseline (`models/baseline_logreg.joblib`) and a PyTorch character-level 1D CNN (`models/cnn_char.pt`).
 3. **Model Evaluation & Error Inspection (`src/compare.py`, `src/cnn_errors.py`):**
    - Compares the 5-rule checker, TF-IDF baseline, and character CNN on `data/test.csv` and prints false-positive and false-negative CNN examples.
-4. **CLI Prediction, Local Flask API & Chrome Extension (`src/predict.py`, `src/server.py`, `extension/`):**
-   - Supports single-URL CLI prediction (`src/predict.py`), serves `/health` and `/predict` locally on `http://127.0.0.1:5000` (`src/server.py`), and checks the active browser tab URL via a Manifest V3 popup (`extension/`).
+4. **CLI Prediction, Cloud/Local Flask API & Chrome Extension (`src/predict.py`, `src/server.py`, `extension/`):**
+   - Supports single-URL CLI prediction (`src/predict.py`), serves `/health` and `/predict` on Render (`https://phishing-url-checker-xqpe.onrender.com`) or locally on `http://127.0.0.1:5000` (`src/server.py`), and checks the active browser tab URL via a Manifest V3 popup (`extension/`).
 
 ### Architecture
 
 ```text
 Browser tab URL
       |
-extension/popup.js  --- POST /predict (JSON: {"url": "..."}) --->  src/server.py (Flask, 127.0.0.1:5000)
+extension/popup.js  --- POST /predict (JSON: {"url": "..."}) --->  src/server.py (Flask + Gunicorn on Render)
                                                                           |
                                                                   src/predict.py
                                                           (same cleaning as training)
@@ -149,7 +149,7 @@ extension/popup.js  --- POST /predict (JSON: {"url": "..."}) --->  src/server.py
       <---------- JSON: {"label": "...", "probability": ...} -------------+
 ```
 
-The prediction code must clean a URL **exactly** the way the training data was cleaned; otherwise the model sees input that looks different from what it learned on and accuracy drops.
+The prediction code must clean a URL exactly the way the training data was cleaned; otherwise the model sees input that looks different from what it learned on and accuracy drops.
 
 ### Project Structure
 
@@ -182,24 +182,34 @@ phishing-url-checker/
 │   ├── rules.py
 │   ├── scoring.py
 │   └── server.py
-└── tests/
-    └── test_rules.py
+├── tests/
+│   └── test_rules.py
+└── requirements.txt
 ```
 
-### Setup
+### Live Cloud API
 
-Requirements: Python 3.12 in a virtual environment, with these libraries: `scikit-learn`, `pandas`, `numpy`, `joblib`, `flask` and `torch` (CPU build).
+The trained CNN backend is hosted on Render (free tier):
 
-```text
+- **Health check:** `https://phishing-url-checker-xqpe.onrender.com/health` (returns `{"model_loaded": true, "status": "ok"}`)
+- **Prediction endpoint:** `POST https://phishing-url-checker-xqpe.onrender.com/predict` with JSON body `{"url": "https://example.com"}`
+
+> **Note:** Render's free tier sleeps after ~15 minutes of inactivity, so the first request after a pause may take 30–50 seconds while the container wakes up.
+
+### Local Setup (Optional)
+
+Requirements: Python 3.12 in a virtual environment, with these libraries: `scikit-learn`, `pandas`, `numpy`, `joblib`, `flask`, `gunicorn` and `torch` (CPU build).
+
+```powershell
 py -3.12 -m venv C:\venvs\phishing-env
 C:\venvs\phishing-env\Scripts\Activate.ps1
-python -m pip install scikit-learn pandas numpy joblib flask
+python -m pip install scikit-learn pandas numpy joblib flask gunicorn
 python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 ```
 
-If PowerShell blocks the activation script, run `Set-ExecutionPolicy -Scope Process Bypass` first. Run every command below from the **project root** (the folder that contains `data/` and `src/`), with `(phishing-env)` showing in the terminal.
+If PowerShell blocks the activation script, run `Set-ExecutionPolicy -Scope Process Bypass` first. Run every command below from the project root (the folder that contains `data/` and `src/`), with `(phishing-env)` showing in the terminal.
 
-### How to Run
+### How to Run Locally
 
 | Step | Command | What it does |
 |---|---|---|
@@ -211,33 +221,35 @@ If PowerShell blocks the activation script, run `Set-ExecutionPolicy -Scope Proc
 | 6 | `python src/cnn_errors.py` | Shows examples the CNN got wrong |
 | 7 | `python src/predict.py` | Predicts a single URL from the command line |
 | 8 | `python tests/test_rules.py` | Runs the hand-made rule tests |
-| 9 | `python src/server.py` | Starts the local API at `http://127.0.0.1:5000` |
+| 9 | `python src/server.py` | Starts the API locally at `http://0.0.0.0:5000` (reads `PORT` env var) |
 
-### Loading the Browser Extension
+### Installing & Using the Browser Extension
 
-1. Start the server: `python src/server.py` (it must be running for the extension to work).
-2. Open `chrome://extensions` (or `brave://extensions`) and switch on **Developer mode**.
-3. Click **Load unpacked** and choose the `extension/` folder.
-4. Open any page and click the extension icon to see the prediction for its URL.
-5. After you edit `popup.js`, click the reload icon on the extension card.
+Anyone can install the extension without Python or a terminal:
+
+1. Download `phishing-url-checker-extension.zip` from the **Releases** page on GitHub (or use the `extension/` folder from this repo) and extract it.
+2. Open `chrome://extensions` (or `brave://extensions` / `edge://extensions`) and switch on **Developer mode**.
+3. Click **Load unpacked** and choose the extracted folder containing `manifest.json`.
+4. Pin **Phishing URL Checker (Char CNN)** to the toolbar, open any `https://` website, click the extension icon, and press **Check**.
+5. If the first check times out while the Render free instance wakes up, wait ~30–50 seconds and click **Check** again.
 
 ## Results & Evaluation
 
 ### Evaluation protocol
 
 - The data was split once (80% train, 10% validation, 10% test) with a fixed random seed.
-- Validation data was used to choose settings; the test set was used **once**, at the end.
-- The rules, the baseline and the CNN are all scored on the **same** `data/test.csv`.
+- Validation data was used to choose settings; the test set was used once, at the end.
+- The rules, the baseline and the CNN are all scored on the same `data/test.csv`.
 
 ### Results on the test set
 
-Fill the values below from the output of `python src/compare.py`.
+Run `python src/compare.py` locally and paste the printed values below.
 
 | Model | Accuracy | Precision | Recall | False positives | False negatives |
 |---|---|---|---|---|---|
-| Version 1: 5 rules (threshold 3) | ___ | ___ | ___ | ___ | ___ |
-| Version 2: TF-IDF + Logistic Regression | ___ | ___ | ___ | ___ | ___ |
-| Version 3: Character-level CNN | ___ | ___ | ___ | ___ | ___ |
+| Version 1: 5 rules (threshold 3) | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
+| Version 2: TF-IDF + Logistic Regression | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
+| Version 3: Character-level CNN | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
 
 ### Rule-based result on the full corrected dataset
 
@@ -255,50 +267,50 @@ The rules never flagged a safe URL, but they missed about 91% of the phishing UR
 ### Interpretation
 
 - The machine-learning models learn many more patterns than five hand-written rules, which is why they are expected to score far higher than the rules.
-- The `src/cnn_errors.py` output lists false positives and false negatives of the CNN. Describe the patterns you see here (for example long but legitimate URLs, or short and clean phishing URLs): ___
+- Common CNN error patterns to inspect with `python src/cnn_errors.py` include long legitimate URLs with query strings/tracking parameters (false positives) and short, clean-looking phishing URLs (false negatives).
 - A very high score on this dataset partly reflects the fact that the two classes come from different sources. It should not be read as the accuracy expected on every URL on the internet.
 
 ### Real-browser spot check
 
-Because the dataset is old-style, results in a real browser may differ from the test-set numbers. Record a small check here:
+Because the dataset is old-style, results in a real browser may differ from the test-set numbers. Record your own spot check below:
 
 | Group | Count | Correct | Notes |
 |---|---|---|---|
-| Sites normally used (safe) | ___ | ___ | ___ |
-| Dataset phishing URLs pasted as text (never opened) | ___ | ___ | ___ |
-| Made-up suspicious URLs (fake domains) | ___ | ___ | ___ |
+| Sites normally used (safe) | _to fill_ | _to fill_ | Check everyday `https://` sites via popup |
+| Dataset phishing URLs pasted as text (never opened) | _to fill_ | _to fill_ | Tested via CLI / API without visiting |
+| Made-up suspicious URLs (fake domains) | _to fill_ | _to fill_ | E.g. lookalike login URLs tested as text |
 
 ### Known limitations
 
 - The model sees only the text of the URL, not the page, the domain's age, or any blocklist.
 - Lookalike spellings, shortened links and brand-new domains with clean-looking URLs can be missed.
 - `https` and a padlock do not prove a site is honest, and the model does not check them.
-- The extension works only while the local server is running.
+- The free Render instance sleeps when idle, which can add a 30–50 second cold-start delay on the first request.
 
 ## Practical Application
 
 - **A first-pass URL screening tool.** A user can paste a suspicious link (as text) or check the page in the active tab and get a label and probability, without opening the link.
-- **Privacy by design.** The server runs on the user's own computer at `127.0.0.1`, and no URL is sent to an outside service.
+- **No-setup browser access.** Anyone can download the extension from GitHub Releases and check URLs against the hosted Render API without installing Python.
 - **Batch automation.** `src/main.py` scans a whole CSV of URLs and writes a report, which is useful for reviewing a list of links collected from emails or messages.
 - **Security awareness and teaching.** The five rules and the report show learners what makes a URL look suspicious, which supports phishing-awareness training.
 - **A foundation for further work.** The same data pipeline, models and API can be extended with better data or additional signals.
 
-This is an educational project, **not** a certified security product. It should never be the only thing anyone relies on to decide whether a link is safe.
+This is an educational project, not a certified security product. It should never be the only thing anyone relies on to decide whether a link is safe.
 
 ## Future Scope
 
-- **Test on an independent dataset** from different sources, to measure how well the models generalise beyond this dataset.
-- **Hybrid model:** feed the five rule outputs into the model as extra features.
-- **More signals:** domain age, blocklist lookups, lookalike-domain and internationalised-character detection, and link-shortener expansion done safely.
-- **Page-level analysis** in an isolated environment (content, forms, certificates), strictly outside this project's current "never visit URLs" policy.
-- **Fully offline extension** by converting the model to run inside the browser, so that the local server is no longer needed.
-- **Explainability:** show which parts of the URL pushed the decision, so that users learn from each prediction.
-- **Regular retraining** on fresh data, with a feedback button so that users can report wrong predictions.
-- **Wider deployment:** support for more browsers and for checking links inside emails or chat applications.
+- Test on an independent dataset from different sources, to measure how well the models generalise beyond this dataset.
+- Hybrid model: feed the five rule outputs into the model as extra features.
+- More signals: domain age, blocklist lookups, lookalike-domain and internationalised-character detection, and link-shortener expansion done safely.
+- Page-level analysis in an isolated environment (content, forms, certificates), strictly outside this project's current "never visit URLs" policy.
+- Fully offline extension by converting the model to run inside the browser, so that no external server is needed.
+- Explainability: show which parts of the URL pushed the decision, so that users learn from each prediction.
+- Regular retraining on fresh data, with a feedback button so that users can report wrong predictions.
+- Slimmer production dependencies by moving training-only imports (pandas, scikit-learn) out of inference modules so cloud deployments build faster and use less memory.
 
 ## Acknowledgements
 
 - Our teacher, Mr. Sagar Suman, for the project topics, guidance and feedback.
 - Our team members: Hindol Paramanick (team leader and developer), Vivek Shaw (data provider), Debannita Datta (report, presentation, documentation and testing support), Yash Seth (report, presentation, documentation and testing support), Hritik Roshan Yadav (report, presentation, documentation and testing support) and Subrata Paul (report, presentation, documentation and testing support).
-- The open-source projects used in this work: Python, scikit-learn, PyTorch, pandas, NumPy, joblib and Flask.
+- The open-source projects used in this work: Python, scikit-learn, PyTorch, pandas, NumPy, joblib, Flask and Gunicorn.
 - AI assistants, which were used as learning aids for explanations, code suggestions, debugging hints and review. All code was run and tested by the team.

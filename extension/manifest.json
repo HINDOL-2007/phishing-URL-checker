@@ -5,7 +5,7 @@
   "description": "Sends the active tab URL string to a cloud Flask CNN API without opening or fetching URLs.",
   "permissions": ["activeTab"],
   "host_permissions": [
-    "https://phishing-url-checker.onrender.com/*"
+    "https://phishing-url-checker-xqpe.onrender.com/*"
   ],
   "action": {
     "default_popup": "popup.html",

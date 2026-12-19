@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, jsonify, request
 
 from predict import load_cnn_model, predict_url
@@ -10,10 +12,13 @@ MODEL_BUNDLE = load_cnn_model()
 
 @app.after_request
 def add_local_cors_headers(response):
-    """Allow local browser/extension requests to reach this localhost-only API."""
-    # Restricting to local origins avoids exposing the endpoint to arbitrary websites.
+    """Allow local browser/extension requests to reach this API."""
     origin = request.headers.get("Origin", "")
-    if origin.startswith("chrome-extension://") or origin.startswith("http://127.0.0.1") or origin.startswith("http://localhost"):
+    if (
+        origin.startswith("chrome-extension://")
+        or origin.startswith("http://127.0.0.1")
+        or origin.startswith("http://localhost")
+    ):
         response.headers["Access-Control-Allow-Origin"] = origin
         response.headers["Access-Control-Allow-Headers"] = "Content-Type"
         response.headers["Access-Control-Allow-Methods"] = "POST, GET, OPTIONS"
@@ -35,7 +40,7 @@ def predict_endpoint():
 
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
-        return jsonify({"error": "Invalid JSON body. Expected {\"url\": \"...\"}"}), 400
+        return jsonify({"error": 'Invalid JSON body. Expected {"url": "..."}'}), 400
 
     raw_url = payload.get("url")
     if not isinstance(raw_url, str) or not raw_url.strip():
@@ -47,5 +52,5 @@ def predict_endpoint():
 
 
 if __name__ == "__main__":
-    # Bind strictly to 127.0.0.1 (loopback) so external machines on the network cannot connect.
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=False)

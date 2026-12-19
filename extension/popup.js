@@ -1,3 +1,5 @@
+const API_URL = "https://YOUR-APP-NAME.onrender.com/predict";
+
 // Read the currently active tab URL in the current browser window without fetching the page.
 async function getActiveTabUrl() {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -7,9 +9,9 @@ async function getActiveTabUrl() {
   return tabs[0].url || tabs[0].pendingUrl || "";
 }
 
-// Send the active tab URL string as JSON to the local Flask server on 127.0.0.1:5000.
+// Send the active tab URL string as JSON to the prediction API.
 async function requestPrediction(urlStr) {
-  const response = await fetch("http://127.0.0.1:5000/predict", {
+  const response = await fetch(API_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -40,7 +42,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     checkBtn.disabled = true;
-    resultBox.textContent = "Checking via local Flask server...";
+    resultBox.textContent = "Checking via server...";
 
     try {
       const result = await requestPrediction(currentUrl);
@@ -70,7 +72,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       resultBox.appendChild(probLine);
       resultBox.appendChild(cleanedLine);
     } catch (err) {
-      resultBox.textContent = `Error: ${err.message} (Make sure src/server.py is running on 127.0.0.1:5000)`;
+      resultBox.textContent = `Error: ${err.message} (Check that the API server is online)`;
     } finally {
       checkBtn.disabled = false;
     }

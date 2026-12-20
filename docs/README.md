@@ -243,13 +243,13 @@ Anyone can install the extension without Python or a terminal:
 
 ### Results on the test set
 
-Run `python src/compare.py` locally and paste the printed values below.
+Produced by running `python src/compare.py` on `data/test.csv` (9,590 URLs).
 
 | Model | Accuracy | Precision | Recall | False positives | False negatives |
 |---|---|---|---|---|---|
-| Version 1: 5 rules (threshold 3) | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
-| Version 2: TF-IDF + Logistic Regression | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
-| Version 3: Character-level CNN | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
+| Version 1: 5 rules (threshold 3) | 54.23% | 100.00% | 8.33% | 0 | 4,389 |
+| Version 2: TF-IDF + Logistic Regression | 97.92% | 98.66% | 97.16% | 63 | 136 |
+| Version 3: Character-level CNN | 96.94% | 97.63% | 96.22% | 112 | 181 |
 
 ### Rule-based result on the full corrected dataset
 
@@ -266,24 +266,27 @@ The rules never flagged a safe URL, but they missed about 91% of the phishing UR
 
 ### Interpretation
 
-- The machine-learning models learn many more patterns than five hand-written rules, which is why they are expected to score far higher than the rules.
+- The machine-learning models learn many more patterns than five hand-written rules, and the results confirm it: accuracy rises from 54.23% (rules) to 97.92% (TF-IDF + Logistic Regression) and 96.94% (CNN).
+- The rules have perfect precision (no false positives) but catch only 8.33% of phishing URLs, so they are safe to trust when they fire but miss most attacks.
+- On this test set the simple TF-IDF + Logistic Regression baseline is slightly better than the CNN (fewer false positives and false negatives). The CNN is the deployed model because it works directly on characters and is the neural-network model required for the project, but the gap shows that a larger model is not automatically better on this dataset.
 - Common CNN error patterns to inspect with `python src/cnn_errors.py` include long legitimate URLs with query strings/tracking parameters (false positives) and short, clean-looking phishing URLs (false negatives).
 - A very high score on this dataset partly reflects the fact that the two classes come from different sources. It should not be read as the accuracy expected on every URL on the internet.
 
 ### Real-browser spot check
 
-Because the dataset is old-style, results in a real browser may differ from the test-set numbers. Record your own spot check below:
+Because the dataset is old-style, results in a real browser may differ from the test-set numbers. The spot check below was run with the deployed CNN, passing every URL as text only (nothing was opened or visited):
 
 | Group | Count | Correct | Notes |
 |---|---|---|---|
-| Sites normally used (safe) | _to fill_ | _to fill_ | Check everyday `https://` sites via popup |
-| Dataset phishing URLs pasted as text (never opened) | _to fill_ | _to fill_ | Tested via CLI / API without visiting |
-| Made-up suspicious URLs (fake domains) | _to fill_ | _to fill_ | E.g. lookalike login URLs tested as text |
+| Sites normally used (safe) | 20 | 14 | Everyday `https://` homepages. Wrongly flagged as phishing: `github.com`, `linkedin.com`, `reddit.com`, `mail.google.com`, `sbi.co.in`, `claude.ai` |
+| Dataset phishing URLs pasted as text (never opened) | 50 | 50 | Random sample of label-1 rows from `data/test.csv` (seed 42), tested without visiting. Optimistic, because these come from the same distribution the model trained on |
+| Made-up suspicious URLs (fake domains) | 20 | 17 | Lookalike login URLs tested as text. Missed: `g00gle-security-alert.com`, `apple-id-locked.com`, `icloud-support-recover.site` |
 
 ### Known limitations
 
 - The model sees only the text of the URL, not the page, the domain's age, or any blocklist.
-- Lookalike spellings, shortened links and brand-new domains with clean-looking URLs can be missed.
+- Lookalike spellings, shortened links and brand-new domains with clean-looking URLs can be missed (3 of 20 made-up lookalike URLs were missed in the spot check).
+- Short, modern homepages of well-known sites can be wrongly flagged (6 of 20 everyday sites in the spot check), because the training data is old-style and contains few such URLs.
 - `https` and a padlock do not prove a site is honest, and the model does not check them.
 - The free Render instance sleeps when idle, which can add a 30–50 second cold-start delay on the first request.
 

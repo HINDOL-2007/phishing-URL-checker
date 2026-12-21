@@ -314,6 +314,6 @@ This is an educational project, not a certified security product. It should neve
 ## Acknowledgements
 
 - Our teacher, Mr. Sagar Suman, for the project topics, guidance and feedback.
-- Our team members: Hindol Paramanick (team leader and developer), Vivek Shaw (data provider), Debannita Datta (report, presentation, documentation and testing support), Yash Seth (report, presentation, documentation and testing support), Hritik Roshan Yadav (report, presentation, documentation and testing support) and Subrata Paul (report, presentation, documentation and testing support).
+- Our team members: Hindol Paramanick (team leader and developer), Vivek Shaw (data provider), Debannita Datta (report, presentation, documentation and testing support), Subrata Paul (report, presentation, documentation and testing support) ,Yash Seth (report, presentation, documentation and testing support) and Hritik Roshan Yadav (report, presentation, documentation and testing support) .
 - The open-source projects used in this work: Python, scikit-learn, PyTorch, pandas, NumPy, joblib, Flask and Gunicorn.
 - AI assistants, which were used as learning aids for explanations, code suggestions, debugging hints and review. All code was run and tested by the team.
